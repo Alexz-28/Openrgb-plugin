@@ -84,14 +84,16 @@ bool ReadConfig(std::vector<unsigned char>& cfg)
     std::vector<Iface> list = Find();
     for(const Iface& cmd : list)
     {
+        if(cmd.feature_len != 8) continue;
         for(const Iface& rep : list)
         {
+            if(rep.feature_len != 520) continue;
             if(!Send(cmd, { 5, 0x11, 0, 0, 0, 0, 0, 0 })) continue;
             Sleep(50);
             std::vector<unsigned char> buf(520, 0);
-            buf[0] = 4;
+            buf[0] = 8;
             /* Refuse anything that does not look like the expected layout */
-            if(Get(rep, buf) && buf[1] == 0x11 && buf[53] <= 10)
+            if(Get(rep, buf) && buf[1] == 0x11 && buf[69] <= 10)
             {
                 cfg = buf;
                 return true;
@@ -104,12 +106,12 @@ bool ReadConfig(std::vector<unsigned char>& cfg)
 bool WriteConfig(std::vector<unsigned char> cfg)
 {
     if(cfg.size() != 520) return false;
-    cfg[0] = 4;
+    cfg[0] = 8;
     cfg[1] = 0x11;
-    cfg[3] = 0x7B;
+    cfg[3] = 0x92;
     for(const Iface& f : Find())
     {
-        if(Send(f, cfg)) return true;
+        if(f.feature_len == 520 && Send(f, cfg)) return true;
     }
     return false;
 }

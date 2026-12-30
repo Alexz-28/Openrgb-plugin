@@ -4,8 +4,8 @@
 #include <fstream>
 
 /*
- * Offsets in the 520 byte block (SinoWealth layout, as in libratbag)
- * 53 effect. Each effect has a mode byte: low nibble speed, high nibble brightness.
+ * Offsets in the 520 byte block (SinoWealth layout, libratbag's, shifted 16 bytes for this mouse)
+ * 69 effect. Each effect has a mode byte: low nibble speed, high nibble brightness.
  */
 namespace
 {
@@ -14,15 +14,15 @@ struct Effect { const char* name; int value; int mode_at; int color_at; int colo
 const Effect EFFECTS[] =
 {
     { "Off",                0,  -1,  -1, 0, false },
-    { "Colorful Streaming", 1,  54,  -1, 0, true  },
-    { "Static",             2,  56,  57, 1, false },
-    { "Breathing",          3,  60,  62, 7, true  },
-    { "Colorful Tail",      4,  83,  -1, 0, true  },
-    { "Neon",               5,  84,  -1, 0, true  },
-    { "Colorful Static",    6,  85,  86, 6, false },
-    { "Flicker",            7, 116, 117, 2, true  },
-    { "Stars Twinkle",      8, 123,  -1, 0, true  },
-    { "Wave",               9, 124,  -1, 0, true  },
+    { "Colorful Streaming", 1,  70,  -1, 0, true  },
+    { "Static",             2,  72,  73, 1, false },
+    { "Breathing",          3,  76,  78, 7, true  },
+    { "Colorful Tail",      4,  99,  -1, 0, true  },
+    { "Neon",               5, 100,  -1, 0, true  },
+    { "Colorful Static",    6, 101, 102, 6, false },
+    { "Flicker",            7, 132, 133, 2, true  },
+    { "Stars Twinkle",      8, 139,  -1, 0, true  },
+    { "Wave",               9, 140,  -1, 0, true  },
 };
 }
 
@@ -31,7 +31,7 @@ OpenRGBPluginInfo MarvoPlugin::GetPluginInfo()
     OpenRGBPluginInfo info;
     info.Name            = "Marvo M791W";
     info.Description     = "Lighting control for the Marvo M791W mouse";
-    info.Version         = "0.1";
+    info.Version         = "0.2";
     info.Commit          = "local";
     info.URL             = "";
     info.Location        = OPENRGB_PLUGIN_LOCATION_INFORMATION;
@@ -99,7 +99,7 @@ void MarvoPlugin::Load(OpenRGBPluginAPIInterface* api_ptr)
                 m.colors.push_back(ToRGBColor(cfg[at], cfg[at + 1], cfg[at + 2]));
             }
         }
-        if(cfg[53] == e.value) setup.active_mode = (int)setup.modes.size();
+        if(cfg[69] == e.value) setup.active_mode = (int)setup.modes.size();
         setup.modes.push_back(m);
     }
 
@@ -135,7 +135,7 @@ void MarvoPlugin::Apply(void* ptr)
     std::vector<unsigned char> cfg;
     if(!ReadConfig(cfg)) return;
 
-    cfg[53] = (unsigned char)e.value;
+    cfg[69] = (unsigned char)e.value;
     if(e.mode_at >= 0)
     {
         unsigned int speed = e.speed ? c->GetModeSpeed(index) : (cfg[e.mode_at] & 0x0F);
@@ -149,7 +149,7 @@ void MarvoPlugin::Apply(void* ptr)
         cfg[at + 1] = RGBGetGValue(color);
         cfg[at + 2] = RGBGetBValue(color);
     }
-    if(e.value == 3) cfg[61] = 7;
+    if(e.value == 3) cfg[77] = 7;
     WriteConfig(cfg);
 }
 
