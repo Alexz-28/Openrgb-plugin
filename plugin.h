@@ -2,6 +2,7 @@
 #include <QObject>
 #include <QImage>
 #include <mutex>
+#include <vector>
 #include "OpenRGBPluginInterface.h"
 
 class MarvoPlugin : public QObject, public OpenRGBPluginInterface
@@ -27,6 +28,8 @@ public:
 
 private:
     static void Apply(void* self);
+    bool        Fetch(std::vector<unsigned char>& cfg);
+    void        Remember(const std::vector<unsigned char>& cfg);
 
     OpenRGBPluginAPIInterface* api        = nullptr;
     RGBControllerInterface*    controller = nullptr;

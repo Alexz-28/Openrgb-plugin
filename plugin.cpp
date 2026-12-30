@@ -26,12 +26,35 @@ const Effect EFFECTS[] =
 };
 }
 
+void MarvoPlugin::Remember(const std::vector<unsigned char>& cfg)
+{
+    auto path = api->GetConfigurationDirectory() / "marvo_m791w_last.bin";
+    std::ofstream(path, std::ios::binary).write((const char*)cfg.data(), cfg.size());
+}
+
+/* The dongle will not return settings, so fall back to the last copy */
+bool MarvoPlugin::Fetch(std::vector<unsigned char>& cfg)
+{
+    if(ReadConfig(cfg))
+    {
+        Remember(cfg);
+        return true;
+    }
+    if(!DonglePresent()) return false;
+
+    std::ifstream file(api->GetConfigurationDirectory() / "marvo_m791w_last.bin", std::ios::binary);
+    std::vector<unsigned char> saved(520, 0);
+    if(!file.read((char*)saved.data(), saved.size()) || saved[1] != 0x11 || saved[69] > 10) return false;
+    cfg = saved;
+    return true;
+}
+
 OpenRGBPluginInfo MarvoPlugin::GetPluginInfo()
 {
     OpenRGBPluginInfo info;
     info.Name            = "Marvo M791W";
     info.Description     = "Lighting control for the Marvo M791W mouse";
-    info.Version         = "0.2";
+    info.Version         = "0.3";
     info.Commit          = "local";
     info.URL             = "";
     info.Location        = OPENRGB_PLUGIN_LOCATION_INFORMATION;
@@ -45,9 +68,9 @@ void MarvoPlugin::Load(OpenRGBPluginAPIInterface* api_ptr)
     api = api_ptr;
 
     std::vector<unsigned char> cfg;
-    if(!ReadConfig(cfg))
+    if(!Fetch(cfg))
     {
-        status = "Mouse not found or layout not recognised. Close Marvo's software, then restart OpenRGB.";
+        status = "Mouse not found or layout not recognised. Close Marvo's software, connect the cable once, then restart OpenRGB.";
         return;
     }
 
@@ -133,7 +156,7 @@ void MarvoPlugin::Apply(void* ptr)
     const Effect& e = EFFECTS[index];
 
     std::vector<unsigned char> cfg;
-    if(!ReadConfig(cfg)) return;
+    if(!self->Fetch(cfg)) return;
 
     cfg[69] = (unsigned char)e.value;
     if(e.mode_at >= 0)
@@ -150,7 +173,7 @@ void MarvoPlugin::Apply(void* ptr)
         cfg[at + 2] = RGBGetBValue(color);
     }
     if(e.value == 3) cfg[77] = 7;
-    WriteConfig(cfg);
+    if(WriteConfig(cfg)) self->Remember(cfg);
 }
 
 QWidget* MarvoPlugin::GetWidget()

@@ -11,7 +11,7 @@ extern "C"
 
 namespace
 {
-struct Iface { std::wstring path; size_t feature_len; };
+struct Iface { std::wstring path; size_t feature_len; unsigned short pid; };
 
 std::vector<Iface> Find()
 {
@@ -44,13 +44,15 @@ std::vector<Iface> Find()
             HIDP_CAPS caps = {};
             if(HidP_GetCaps(pre, &caps) == HIDP_STATUS_SUCCESS && caps.UsagePage >= 0xFF00)
             {
-                found.push_back({ detail->DevicePath, caps.FeatureReportByteLength });
+                found.push_back({ detail->DevicePath, caps.FeatureReportByteLength, attr.ProductID });
             }
             HidD_FreePreparsedData(pre);
         }
         CloseHandle(h);
     }
     SetupDiDestroyDeviceInfoList(set);
+    /* Cable (002E) before dongle (002F) */
+    std::stable_sort(found.begin(), found.end(), [](const Iface& a, const Iface& b){ return a.pid < b.pid; });
     return found;
 }
 
@@ -103,6 +105,15 @@ bool ReadConfig(std::vector<unsigned char>& cfg)
     return false;
 }
 
+bool DonglePresent()
+{
+    for(const Iface& f : Find())
+    {
+        if(f.pid == 0x002F) return true;
+    }
+    return false;
+}
+
 bool WriteConfig(std::vector<unsigned char> cfg)
 {
     if(cfg.size() != 520) return false;
@@ -118,5 +129,6 @@ bool WriteConfig(std::vector<unsigned char> cfg)
 
 #else
 bool ReadConfig(std::vector<unsigned char>&) { return false; }
+bool DonglePresent() { return false; }
 bool WriteConfig(std::vector<unsigned char>) { return false; }
 #endif
